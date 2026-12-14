@@ -2,27 +2,34 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths-ignore: ['.github/**']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
-  id-token: write
-concurrency: pages
+concurrency: build-game
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm ci && npm run build
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-      - uses: actions/deploy-pages@v4
-        id: deploy
+      - name: Update compiled branch
+        run: |
+          git fetch origin gh-pages
+          git worktree add --detach ../site FETCH_HEAD
+          rsync -a --delete --exclude=.git dist/ ../site/
+          cd ../site
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "Build game from $GITHUB_SHA"
+          git push origin HEAD:gh-pages
+      - name: Request Pages build from published branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
