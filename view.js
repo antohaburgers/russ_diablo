@@ -174,7 +174,11 @@ export function render(t, dt, b, preview = false) {
   hero.body.rotation.x = b?.roll > 0 ? (6.28 * b.roll) / 0.26 : 0;
   if (b?.spin > 0) hero.body.rotation.y += 12 * b.spin;
   hero.visible = !(b?.inv > 0 && Math.sin(t * 34) < -0.6);
-  land.grass.rotation.z = 0.006 * Math.sin(t * 2);
+  for (let m of land.grass) m.rotation.z = 0.006 * Math.sin(t * 2);
+  for (let m of land.root.children)
+    if (m.isInstancedMesh)
+      m.visible = Math.abs(m.userData.center + z) < (preview ? 42 : 27);
+  land.sails.rotation.z = t * 0.65;
   if (b) {
     for (let e of p.enemies) {
       let m = models[e.id];

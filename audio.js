@@ -1,4 +1,4 @@
-import { samples } from "./samples";
+import { samples } from "./samples.js";
 let ctx,
   buffers = [],
   beat = 0;

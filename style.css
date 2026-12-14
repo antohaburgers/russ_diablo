@@ -315,3 +315,13 @@ aside {
     font-size: 11px;
   }
 }
+#radar {
+  inset: auto var(--right) auto auto;
+  top: 56px;
+  width: min(22vh, 90px);
+  height: auto;
+  pointer-events: none;
+  background: #0d2923cf;
+  border-radius: 50%;
+  border: 2px solid #e8ba6e;
+}

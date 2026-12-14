@@ -1,5 +1,5 @@
 import * as T from "three";
-import { part, oval, bake, group, turn } from "./art";
+import { part, oval, bake, group, turn } from "./art.js";
 export function random(seed) {
   return () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
@@ -189,9 +189,9 @@ export function world(scene, seed) {
     let tmp = new T.Group();
     model(tmp);
     let base = bake(tmp),
-      mesh = new T.InstancedMesh(base.geometry, base.material, n),
+      chunks = new Map(),
       o = new T.Object3D();
-    let count = 0;
+
     for (let i = 0; i < n; i++) {
       let [x, d, k, y = 0] = loc(i);
       if (!k || Math.abs(d - river) < 3) continue;
@@ -199,13 +199,23 @@ export function world(scene, seed) {
       o.scale.setScalar(k);
       o.rotation.y = r() * 6;
       o.updateMatrix();
-      mesh.setMatrixAt(count++, o.matrix);
+      let zone = Math.floor(d / 16);
+      if (!chunks.has(zone)) chunks.set(zone, []);
+      chunks.get(zone).push(o.matrix.clone());
     }
-    mesh.count = count;
-    mesh.castShadow = shadow;
-    mesh.receiveShadow = true;
-    root.add(mesh);
-    return mesh;
+    return Array.from(chunks, ([zone, transforms]) => {
+      let mesh = new T.InstancedMesh(
+        base.geometry,
+        base.material,
+        transforms.length,
+      );
+      transforms.forEach((m, i) => mesh.setMatrixAt(i, m));
+      mesh.userData.center = zone * 16 + 8;
+      mesh.castShadow = shadow;
+      mesh.receiveShadow = true;
+      root.add(mesh);
+      return mesh;
+    });
   }
   for (let j = 0; j < 3; j++)
     scatter(
@@ -308,5 +318,66 @@ export function world(scene, seed) {
     (g) => oval(g, 0x978983, 0, 0.14, 0, 0.7, 0.66, 0.86),
     () => [Math.sign(r() - 0.5) * (8 + r() * 4), r() * len, r() + 0.47],
   );
-  return { ...w, root, grass };
+
+  let tower = group(root, -10, 0, -34);
+  turn(
+    tower,
+    cream,
+    0,
+    0,
+    0,
+    [
+      [2.1, 0],
+      [1.27, 5.3],
+    ],
+    10,
+  );
+  turn(
+    tower,
+    red,
+    0,
+    5.1,
+    0,
+    [
+      [1.81, 0],
+      [0, 2.1],
+    ],
+    10,
+  );
+  for (let i = 0; i < 4; i++)
+    turn(
+      tower,
+      bark,
+      0,
+      i * 1.41,
+      0,
+      [
+        [2.16 - i * 0.22, 0],
+        [2.16 - i * 0.22, 0.15],
+      ],
+      10,
+    );
+  part(tower, bark, 0, 1, 1.97, 1.17, 2, 0.19);
+  bake(tower);
+  let sails = group(root, -10, 4.52, -31.97);
+  for (let i = 0; i < 4; i++) {
+    let blade = group(sails);
+    blade.rotation.z = (i * Math.PI) / 2;
+    part(blade, bark, 0, 1.84, 0, 0.19, 3.8, 0.18);
+    part(blade, cream, 0.52, 2.36, 0, 0.89, 2.59, 0.08);
+    for (let j = 0; j < 5; j++)
+      part(blade, bark, 0.52, 1.1 + j * 0.63, 0.06, 1, 0.087, 0.07);
+  }
+  oval(sails, gold, 0, 0, 0, 0.77, 0.77, 0.77);
+  bake(sails);
+  scatter(
+    690,
+    (g) => {
+      part(g, 0xe8a537, 0, 0.48, 0, 0.04, 0.96, 0.04);
+      oval(g, 0xffd24b, 0, 1, 0, 0.17, 0.48, 0.16, 0.17);
+    },
+    () => [5.7 + r() * 4, 31 + r() * 14, 0.67 + r() * 0.49],
+    false,
+  );
+  return { ...w, root, grass, sails };
 }

@@ -42,7 +42,9 @@ let s = restore(),
   noticeTimer;
 let input = controls(action, pause, () => !hud.hidden);
 if (import.meta.env.PROD && "serviceWorker" in navigator)
-  navigator.serviceWorker.register("./sw.js");
+  navigator.serviceWorker
+    .register("./sw.js")
+    .catch(() => notify("Офлайн-кэш недоступен"));
 document.addEventListener("pointerdown", () => audio(() => mode), {
   once: true,
 });
@@ -537,6 +539,23 @@ function status() {
   let { p, a } = b,
     near = b.area(p, 12)[0],
     goal = near || p.enemies.find((e) => e.hp > 0);
+  const radar = $("#radar").getContext("2d");
+  radar.clearRect(0, 0, 100, 100);
+  function dot(o, c, r) {
+    radar.fillStyle = c;
+    radar.beginPath();
+    radar.arc(50 + (o.x - p.x) * 2, 50 + (o.z - p.z) * 2, r, 0, Math.PI * 2);
+    radar.fill();
+  }
+  radar.fillStyle = "#279bae";
+  radar.fillRect(0, 45 + (-b.w.river - p.z) * 2, 100, 10);
+  for (let i = -25; i <= 25; i++)
+    dot({ x: b.w.road(i - p.z), z: p.z - i }, "#99743a", 3);
+  for (let e of p.enemies)
+    if (e.hp > 0) dot(e, e.t >= 8 ? "#fa66fa" : "#ff663c", e.t >= 8 ? 5 : 3);
+  for (let d of [...p.chests, ...(p.drops || [])])
+    if (!d.used) dot(d, "#ffdf4a", 3);
+  dot(p, "white", 4);
   mode = near ? (near.t >= 8 ? 3 : 2) : 1;
   $("#status").innerHTML =
     escape(s.look.name) +

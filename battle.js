@@ -1,5 +1,5 @@
-import { foes, stats, loot, colors } from "./data";
-import { sound, clash } from "./audio";
+import { foes, stats, loot, colors } from "./data.js";
+import { sound, clash } from "./audio.js";
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const face = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 export function start(seed, w, s) {
@@ -49,7 +49,15 @@ export class Battle {
   }
   move(o, x, z) {
     let { river, len } = this.w;
-    o.z = Math.min(4, Math.max(-len - 4, o.z + z));
+    let next = Math.min(4, Math.max(-len - 4, o.z + z));
+    if (Math.abs(next + river) < 2.78 && Math.abs(o.x) > 1.77) {
+      if (o !== this.p) o.x -= Math.sign(o.x) * Math.abs(z);
+    } else o.z = next;
+    if (o === this.p) {
+      let gate = this.p.enemies.find((e) => e.hp > 0 && e.t >= 8);
+      if (gate?.t === 8) o.z = Math.max(o.z, -48);
+      if (gate?.t === 9) o.z = Math.max(o.z, -river - 12);
+    }
     let limit =
       Math.abs(o.z + river) < 2.78
         ? 1.77
@@ -390,7 +398,7 @@ export class Battle {
       e.dead -= dt;
       return;
     }
-    e.flash -= dt;
+    e.flash = (e.flash || 0) - dt;
     e.freeze = (e.freeze || 0) - dt;
     e.slow = (e.slow || 0) - dt;
     for (let k of ["burn", "poison"])
